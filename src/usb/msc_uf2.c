@@ -24,6 +24,7 @@
 
 #include "tusb.h"
 #include "uf2/uf2.h"
+#include "usb.h"
 
 #if CFG_TUD_MSC
 
@@ -37,6 +38,9 @@
 /* UF2
  *------------------------------------------------------------------*/
 static WriteState _wr_state = { 0 };
+
+// Set when a UF2 block lands in flash; the DFU inactivity timer reads and clears it
+static volatile bool _uf2_written = false;
 
 // Set by the serial transport on its first packet; a UF2 write counts as DFU activity too, so the
 // startup timeout (when the application asked for DFU) does not cut a copy short.
@@ -153,10 +157,17 @@ int32_t tud_msc_write10_cb (uint8_t lun, uint32_t lba, uint32_t offset, uint8_t*
 
     // Consider non-uf2 block write as successful
     // only break if write_block is busy with flashing (return 0)
+    uint32_t const written_before = _wr_state.numWritten;
     written = write_block(lba, buffer, &_wr_state);
     if ( written > 0 )
     {
       dfu_startup_packet_received = true;
+    }
+
+    // Only new UF2 blocks count: the host may also write FAT or directory sectors on its own
+    if ( _wr_state.numWritten != written_before )
+    {
+      _uf2_written = true;
     }
     else if ( written == 0 )
     {
@@ -249,5 +260,25 @@ bool tud_msc_start_stop_cb(uint8_t lun, uint8_t power_condition, bool start, boo
 
   return true;
 }
+
+//--------------------------------------------------------------------+
+// DFU inactivity timer
+//--------------------------------------------------------------------+
+bool uf2_written_since_last_check(void)
+{
+  bool const written = _uf2_written;
+  _uf2_written = false;
+  return written;
+}
+
+bool uf2_copy_started(void)
+{
+  return _wr_state.numWritten > 0;
+}
+
+#else
+
+bool uf2_written_since_last_check(void) { return false; }
+bool uf2_copy_started(void) { return false; }
 
 #endif

@@ -198,6 +198,24 @@ bool bootloader_app_is_valid(void)
   return success;
 }
 
+// The DFU inactivity timer ran out. Over USB, wait another period instead of leaving DFU mode when
+// - UF2 blocks were written during the last period: the timer itself only follows serial DFU
+//   packets, so a copy that started just before the deadline would be cut by the reset, or
+// - nothing has started and there is no application to go back to: the reset would only drop the
+//   USB drive and bring the bootloader straight back. A stalled serial transfer or a partial UF2
+//   copy still times out, so the reset clears its state.
+bool bootloader_dfu_timeout_deferred(bool transfer_idle)
+{
+#ifdef USB_DFU
+  if ( is_ota() ) return false;
+  if ( uf2_written_since_last_check() ) return true;
+  return transfer_idle && !uf2_copy_started() && !bootloader_app_is_valid();
+#else
+  (void) transfer_idle;
+  return false;
+#endif
+}
+
 
 static void bootloader_settings_save(bootloader_settings_t * p_settings)
 {

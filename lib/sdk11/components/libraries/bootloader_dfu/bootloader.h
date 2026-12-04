@@ -45,6 +45,13 @@ bool bootloader_must_reset_to_self(void);
  */
 bool bootloader_app_is_valid(void);
 
+/**@brief Function for deciding whether the DFU inactivity timer should wait another period.
+ *
+ * @param[in]  transfer_idle  No serial DFU transfer has started (DFU_STATE_IDLE).
+ * @retval     true           Restart the timer instead of leaving DFU mode.
+ */
+bool bootloader_dfu_timeout_deferred(bool transfer_idle);
+
 /**@brief Function for starting the Device Firmware Update.
  * 
  * @retval     NRF_SUCCESS If new application image was successfully transferred.

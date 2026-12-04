@@ -35,4 +35,10 @@ void usb_init(bool cdc_only);
 void usb_task(void);
 void usb_teardown(void);
 
+// For the DFU inactivity timer, which only follows serial DFU packets on its own.
+// uf2_written_since_last_check(): UF2 blocks were written since the previous call.
+// uf2_copy_started(): part of a UF2 image is already in flash.
+bool uf2_written_since_last_check(void);
+bool uf2_copy_started(void);
+
 #endif /* USB_H_ */

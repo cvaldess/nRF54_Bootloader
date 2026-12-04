@@ -93,6 +93,13 @@ static void dfu_timeout_handler(void * p_context)
     UNUSED_PARAMETER(p_context);
     dfu_update_status_t update_status;
 
+    if (bootloader_dfu_timeout_deferred(m_dfu_state == DFU_STATE_IDLE))
+    {
+        uint32_t err_code = app_timer_start(m_dfu_timer_id, DFU_TIMEOUT_INTERVAL, NULL);
+        APP_ERROR_CHECK(err_code);
+        return;
+    }
+
     m_dfu_timed_out           = true;
     update_status.status_code = DFU_TIMEOUT;
 
